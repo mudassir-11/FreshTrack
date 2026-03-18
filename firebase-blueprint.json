@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "Item": {
+      "title": "Item",
+      "description": "A grocery, fruit, or vegetable item definition.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the item (e.g., Tomato)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Vegetable", "Fruit", "Grocery", "Other"],
+          "description": "The category of the item."
+        },
+        "uid": {
+          "type": "string",
+          "description": "The UID of the user who created this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the item was created."
+        }
+      },
+      "required": ["name", "category", "uid", "createdAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "A specific purchase record for an item.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "The ID of the item purchased."
+        },
+        "itemName": {
+          "type": "string",
+          "description": "The name of the item at the time of purchase."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity bought (e.g., 3)."
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit of measurement (e.g., kg, pieces)."
+        },
+        "pricePaid": {
+          "type": "number",
+          "description": "The total price paid for this purchase."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of purchase."
+        },
+        "uid": {
+          "type": "string",
+          "description": "The UID of the user who made this purchase."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the record was created."
+        }
+      },
+      "required": ["itemId", "itemName", "quantity", "unit", "pricePaid", "date", "uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "items": {
+      "schema": "Item",
+      "description": "Collection of grocery items."
+    },
+    "purchases": {
+      "schema": "Purchase",
+      "description": "Collection of purchase records."
+    }
+  }
+}

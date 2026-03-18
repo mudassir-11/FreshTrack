@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: items
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1-100 chars)
+    //   - category: string (required, one of ["Vegetable", "Fruit", "Grocery", "Other"])
+    //   - uid: string (required, matches auth.uid)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: purchases
+    // Document ID: auto-generated
+    // Fields:
+    //   - itemId: string (required)
+    //   - itemName: string (required)
+    //   - quantity: number (required, positive)
+    //   - unit: string (required, 1-20 chars)
+    //   - pricePaid: number (required, positive)
+    //   - date: string (required, ISO date format)
+    //   - uid: string (required, matches auth.uid)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidItem(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.category in ["Vegetable", "Fruit", "Grocery", "Other"] &&
+             data.uid == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidPurchase(data) {
+      return data.itemId is string &&
+             data.itemName is string &&
+             data.quantity is number && data.quantity > 0 &&
+             data.unit is string && data.unit.size() > 0 && data.unit.size() <= 20 &&
+             data.pricePaid is number && data.pricePaid >= 0 &&
+             data.date is string && data.date.matches("^\\d{4}-\\d{2}-\\d{2}.*") &&
+             data.uid == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /items/{itemId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidItem(request.resource.data);
+      allow update: if isDocOwner() && isValidItem(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+
+    match /purchases/{purchaseId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidPurchase(request.resource.data);
+      allow update: if isDocOwner() && isValidPurchase(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}
